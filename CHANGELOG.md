@@ -40,6 +40,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### Python Bindings
 - **CLI binary missing from all platform wheels**: Fixed the publish workflow not building the CLI binary before running maturin, causing the `kreuzberg-cli` executable to be absent from wheels on all platforms (Windows, macOS, Linux). The CI workflow had this step but the publish workflow did not. (#349)
 
+### Fixed
+
+#### OCR Heuristic
+
+- **Pass actual page count to OCR fallback evaluator**: `evaluate_native_text_for_ocr` was called with `None` for page count, defaulting to 1. This inflated per-page averages for multi-page documents, causing scanned PDFs to skip OCR.
+- **Per-page OCR evaluation for mixed-content PDFs**: Added `evaluate_per_page_ocr` which evaluates each page independently using page boundaries. If any single page triggers OCR fallback, the entire document is OCR'd. Previously, good pages masked scanned pages in the aggregate evaluation.
+
 ---
 
 ## [4.2.10] - 2026-02-05
