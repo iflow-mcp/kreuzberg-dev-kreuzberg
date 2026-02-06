@@ -162,19 +162,19 @@ fn extract_package_name(framework: &str) -> &str {
 fn measure_pip_package(package: &str) -> Result<Option<u64>> {
     let output = Command::new("pip").args(["show", "-f", package]).output().ok();
 
-    if let Some(output) = output {
-        if output.status.success() {
-            let stdout = String::from_utf8_lossy(&output.stdout);
+    if let Some(output) = output
+        && output.status.success()
+    {
+        let stdout = String::from_utf8_lossy(&output.stdout);
 
-            // Find Location line
-            if let Some(location_line) = stdout.lines().find(|l| l.starts_with("Location:")) {
-                let location = location_line.strip_prefix("Location:").unwrap().trim();
+        // Find Location line
+        if let Some(location_line) = stdout.lines().find(|l| l.starts_with("Location:")) {
+            let location = location_line.strip_prefix("Location:").unwrap().trim();
 
-                // Calculate total size of package files
-                let package_dir = Path::new(location).join(package.replace('-', "_"));
-                if package_dir.exists() {
-                    return Ok(Some(dir_size(&package_dir)));
-                }
+            // Calculate total size of package files
+            let package_dir = Path::new(location).join(package.replace('-', "_"));
+            if package_dir.exists() {
+                return Ok(Some(dir_size(&package_dir)));
             }
         }
     }
@@ -190,15 +190,15 @@ fn measure_npm_package(package: &str) -> Result<Option<u64>> {
         .output()
         .ok();
 
-    if let Some(output) = output {
-        if output.status.success() {
-            let stdout = String::from_utf8_lossy(&output.stdout);
-            // Parse JSON output for size
-            if let Ok(json) = serde_json::from_str::<serde_json::Value>(&stdout) {
-                if let Some(size) = json.get(0).and_then(|v| v.get("size")).and_then(|v| v.as_u64()) {
-                    return Ok(Some(size));
-                }
-            }
+    if let Some(output) = output
+        && output.status.success()
+    {
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        // Parse JSON output for size
+        if let Ok(json) = serde_json::from_str::<serde_json::Value>(&stdout)
+            && let Some(size) = json.get(0).and_then(|v| v.get("size")).and_then(|v| v.as_u64())
+        {
+            return Ok(Some(size));
         }
     }
 
@@ -254,12 +254,12 @@ fn measure_binary(name: &str) -> Result<Option<u64>> {
     // Try which to find binary in PATH
     let output = Command::new("which").arg(binary_name).output().ok();
 
-    if let Some(output) = output {
-        if output.status.success() {
-            let path = String::from_utf8_lossy(&output.stdout).trim().to_string();
-            if let Ok(metadata) = fs::metadata(&path) {
-                return Ok(Some(metadata.len()));
-            }
+    if let Some(output) = output
+        && output.status.success()
+    {
+        let path = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        if let Ok(metadata) = fs::metadata(&path) {
+            return Ok(Some(metadata.len()));
         }
     }
 
@@ -285,10 +285,10 @@ fn measure_jar(name: &str) -> Result<Option<u64>> {
         }
 
         // Try TIKA_JAR environment variable
-        if let Ok(jar_path) = std::env::var("TIKA_JAR") {
-            if let Ok(metadata) = fs::metadata(&jar_path) {
-                return Ok(Some(metadata.len()));
-            }
+        if let Ok(jar_path) = std::env::var("TIKA_JAR")
+            && let Ok(metadata) = fs::metadata(&jar_path)
+        {
+            return Ok(Some(metadata.len()));
         }
 
         // Try tools/benchmark-harness/libs directory
@@ -296,12 +296,12 @@ fn measure_jar(name: &str) -> Result<Option<u64>> {
         if let Ok(entries) = fs::read_dir(libs_dir) {
             for entry in entries.flatten() {
                 let path = entry.path();
-                if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
-                    if name.starts_with("tika-app-") && name.ends_with(".jar") {
-                        if let Ok(metadata) = fs::metadata(&path) {
-                            return Ok(Some(metadata.len()));
-                        }
-                    }
+                if let Some(name) = path.file_name().and_then(|n| n.to_str())
+                    && name.starts_with("tika-app-")
+                    && name.ends_with(".jar")
+                    && let Ok(metadata) = fs::metadata(&path)
+                {
+                    return Ok(Some(metadata.len()));
                 }
             }
         }
@@ -334,14 +334,14 @@ fn measure_gem_package(package: &str) -> Result<Option<u64>> {
     };
 
     // Try bundle show first (for Bundler-managed gems)
-    if let Ok(output) = Command::new("bundle").args(["show", gem_name]).output() {
-        if output.status.success() {
-            let gem_path = String::from_utf8_lossy(&output.stdout).trim().to_string();
-            if !gem_path.is_empty() {
-                let path = Path::new(&gem_path);
-                if path.exists() {
-                    return Ok(Some(dir_size(path)));
-                }
+    if let Ok(output) = Command::new("bundle").args(["show", gem_name]).output()
+        && output.status.success()
+    {
+        let gem_path = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        if !gem_path.is_empty() {
+            let path = Path::new(&gem_path);
+            if path.exists() {
+                return Ok(Some(dir_size(path)));
             }
         }
     }
@@ -354,14 +354,13 @@ fn measure_gem_package(package: &str) -> Result<Option<u64>> {
             gem_name
         ))
         .output()
+        && output.status.success()
     {
-        if output.status.success() {
-            let gem_path = String::from_utf8_lossy(&output.stdout).trim().to_string();
-            if !gem_path.is_empty() {
-                let path = Path::new(&gem_path);
-                if path.exists() {
-                    return Ok(Some(dir_size(path)));
-                }
+        let gem_path = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        if !gem_path.is_empty() {
+            let path = Path::new(&gem_path);
+            if path.exists() {
+                return Ok(Some(dir_size(path)));
             }
         }
     }
@@ -429,19 +428,17 @@ fn measure_nuget_package(name: &str) -> Result<Option<u64>> {
     // Try dotnet list to find package location
     if name.starts_with("kreuzberg-csharp") {
         let project_path = Path::new("packages/csharp/Kreuzberg.Native/Kreuzberg.Native.csproj");
-        if project_path.exists() {
-            if let Ok(output) = Command::new("dotnet")
+        if project_path.exists()
+            && let Ok(output) = Command::new("dotnet")
                 .args(["list", "package", "--include-transitive"])
                 .current_dir("packages/csharp/Kreuzberg.Native")
                 .output()
-            {
-                if output.status.success() {
-                    // Measure the entire project directory as a proxy
-                    let proj_dir = Path::new("packages/csharp/Kreuzberg.Native");
-                    if proj_dir.exists() {
-                        return Ok(Some(dir_size(proj_dir)));
-                    }
-                }
+            && output.status.success()
+        {
+            // Measure the entire project directory as a proxy
+            let proj_dir = Path::new("packages/csharp/Kreuzberg.Native");
+            if proj_dir.exists() {
+                return Ok(Some(dir_size(proj_dir)));
             }
         }
     }
@@ -495,13 +492,12 @@ fn measure_php_extension(name: &str) -> Result<Option<u64>> {
     if let Ok(output) = Command::new("php")
         .args(["-r", "echo ini_get('extension_dir');"])
         .output()
+        && output.status.success()
     {
-        if output.status.success() {
-            let ext_dir = String::from_utf8_lossy(&output.stdout).trim().to_string();
-            let ext_path = Path::new(&ext_dir).join("kreuzberg.so");
-            if let Ok(metadata) = fs::metadata(&ext_path) {
-                return Ok(Some(metadata.len()));
-            }
+        let ext_dir = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        let ext_path = Path::new(&ext_dir).join("kreuzberg.so");
+        if let Ok(metadata) = fs::metadata(&ext_path) {
+            return Ok(Some(metadata.len()));
         }
     }
 

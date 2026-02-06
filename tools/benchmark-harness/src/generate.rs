@@ -107,20 +107,20 @@ fn scan_directory(dir: &Path, config: &GenerateConfig, stats: &mut GenerateStats
 
         if path.is_dir() {
             // Skip hidden directories and groundtruth
-            if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
-                if name.starts_with('.') || name == "groundtruth" {
-                    continue;
-                }
+            if let Some(name) = path.file_name().and_then(|n| n.to_str())
+                && (name.starts_with('.') || name == "groundtruth")
+            {
+                continue;
             }
             scan_directory(&path, config, stats)?;
         } else if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
             // Skip non-document files
             let file_type = ext.to_lowercase();
-            if is_supported_format(&file_type) {
-                if let Err(e) = process_document(&path, &file_type, config, stats) {
-                    eprintln!("Warning: Failed to process {}: {}", path.display(), e);
-                    stats.errors += 1;
-                }
+            if is_supported_format(&file_type)
+                && let Err(e) = process_document(&path, &file_type, config, stats)
+            {
+                eprintln!("Warning: Failed to process {}: {}", path.display(), e);
+                stats.errors += 1;
             }
         }
     }
@@ -262,12 +262,11 @@ fn build_metadata(doc_path: &Path, config: &GenerateConfig) -> HashMap<String, s
     let mut metadata = HashMap::new();
 
     // Try to determine source (vendor) from path
-    if let Ok(rel) = doc_path.strip_prefix(&config.vendored_dir) {
-        if let Some(first_component) = rel.components().next() {
-            if let Some(vendor) = first_component.as_os_str().to_str() {
-                metadata.insert("source".to_string(), json!(vendor));
-            }
-        }
+    if let Ok(rel) = doc_path.strip_prefix(&config.vendored_dir)
+        && let Some(first_component) = rel.components().next()
+        && let Some(vendor) = first_component.as_os_str().to_str()
+    {
+        metadata.insert("source".to_string(), json!(vendor));
     }
 
     // Add description
