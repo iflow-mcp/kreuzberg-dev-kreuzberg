@@ -16,9 +16,8 @@ Kreuzberg provides a pluggable OCR system with multiple backend implementations:
 | Backend | Language | Module | Features |
 |---------|----------|--------|----------|
 | **Tesseract** (Default) | Rust FFI binding | `kreuzberg-tesseract` crate | Multi-language, HOCR output, Tesseract 5.x |
+| **PaddleOCR** | Rust (ONNX Runtime) | `kreuzberg-paddle-ocr` crate | CJK-optimized, 6 languages, auto model download |
 | **EasyOCR** | Python-only | `kreuzberg-py` embedding | 80+ languages, GPU support |
-| **PaddleOCR** | Python-only | `kreuzberg-py` embedding | Fast, Chinese/Japanese optimized |
-| **Guten** | Node.js-only | `@kreuzberg/node` | Browser-compatible, lightweight |
 
 ## Core OCR Components
 
@@ -364,7 +363,7 @@ pub async fn batch_ocr(
 OCR backend selection precedence:
 1. **Explicit config** - `config.image.ocr_backend = Some("aws-textract")`
 2. **Plugin registered** - Check if backend registered in plugins registry
-3. **Platform-specific default** - Python: EasyOCR, Node: Guten, Others: Tesseract
+3. **Platform-specific default** - Python: EasyOCR, Others: Tesseract
 4. **Tesseract fallback** - Always available if installed
 5. **Text-only** - Skip OCR if no backend available (log warning)
 
